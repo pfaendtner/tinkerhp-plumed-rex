@@ -18,7 +18,7 @@ import sys, math, os
 import numpy as np
 from rexio import *
 
-base = sys.argv[1]; SKIP_PS = 20.0; kt = GASCONST * TEMP * KCAL      # kJ/mol
+base = sys.argv[1]; SKIP_PS = 20.0; STRIDE = 10; kt = GASCONST * TEMP * KCAL      # kJ/mol
 c = np.array(CENTRES); nrep = len(c); res = []
 
 
@@ -33,7 +33,7 @@ def load(run):
         segs = []
         for f in fs:
             a = read_colvar(f"{base}/{run}/{f}"); st, dt = colvar_steps(a)
-            t_ps = st * 0.002                                        # MD step 2 fs; PLUMED time column is not used
+            t_ps = st * STRIDE * 0.002                               # row index x PRINT stride x 2 fs; PLUMED's time column is not used
             segs.append(a[t_ps > (SKIP_PS if f == fs[0] else 0.0), 1])
         out.append(np.concatenate(segs))
     return out
@@ -66,7 +66,7 @@ def pmf_blocks(samples, edges, nb=5):
 
 def read_arc_oo(path, edges_A):
     """g_OO(r) from a Tinker .arc: histogram of all O-O minimum-image distances."""
-    h = np.zeros(len(edges_A) - 1); nfr = 0; fh = open(path)
+    h = np.zeros(len(edges_A) - 1); nfr = 0; fh = xopen(path)
     while True:
         head = fh.readline()
         if not head:

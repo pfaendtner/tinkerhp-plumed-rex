@@ -97,7 +97,7 @@ Times are local (US Eastern) on 2026-12-01 unless noted. "Decision" marks a desi
 - Build job 2179607 with the keyword.
 
 ### ~06:45 Second round (job 2179608): all short tests pass
-- E0 1/1, E1 9/9, E1m 7/7, E2 3/3, E3 3/3 (numbers in MANUSCRIPT.md).
+- E0 1/1, E1 9/9, E1m 7/7, E2 3/3, E3 3/3 (numbers in VALIDATION.md).
 - Corrections to the analysis scripts made while reading real output, none of which changed a criterion after seeing
   whether it passed: the `testgrad` parser also matched header lines; E0 originally demanded bit-identical
   trajectories, which the GPU code does not give even for two runs of the same binary, and now compares against the
@@ -112,8 +112,32 @@ Times are local (US Eastern) on 2026-12-01 unless noted. "Decision" marks a desi
 
 ### 07:59 Cluster connection lost
 - The jobs had left the queue (2179857 06:58, 2179609 07:43, 2179610 07:59) but their output is on the cluster.
-- Written meanwhile from the data already copied: README, MANUSCRIPT, PROVENANCE, RESOURCES, the draft upstream
+- Written meanwhile from the data already copied: README, the write-up, PROVENANCE, RESOURCES, the draft upstream
   report. Raw logs over ~1 MB gzip-compressed; readers accept both forms; all five analyses re-run and pass.
 - **Decision:** key and structure files derived from Tinker-HP's example were taken out of `results/` so that the
   repository holds nothing from the Tinker-HP distribution.
 - Open: E4 analysis, B2 analysis, binary checksums, job accounting.
+
+### ~08:15 Cluster connection back; two faults in my own test scripts
+- **Correction:** job 2179610 (E4 without exchange) had not finished at 07:59; the watcher reported it gone because
+  the connection dropped during the query. The watcher now distinguishes "no reply" from "not in the queue".
+- **Dead end (B2):** runs B and C of `upstream_bug.sh` had run **without PLUMED**. The script's `key` function called
+  `shift` before writing the extra lines, so they went into a file named after the first keyword instead of the key
+  file. The three runs were therefore identical and proved nothing. Found from a stray file name in the listing.
+  Fixed; rerun as job 2180917 with 1 ns per run. The static test (B1) does not use extra key lines and is unaffected.
+- **Finding (restart):** the second E4 exchange segment stopped at step 90, before any exchange. All replicas share
+  one PLUMED log; when it already exists each replica tries to rename it to a backup at the same moment and PLUMED
+  aborts ("renaming plumed.log into bck.1.plumed.log failed"). Upstream behaviour for any restarted `REPLICAS` run
+  with PLUMED. The test now renames the old log first; rerun as job 2180918.
+- B1 extended with gradients: 24.15 kcal/mol/Å error on 614 of 648 atoms for a water two box lengths away.
+- B3: unmodified binary fails at 75 ps, patched without the keyword at 92 ps, patched with the keyword runs 500 ps.
+- **Dead end (E4 analysis):** the first analysis of segment 1 failed two free-energy checks. Cause: the script
+  converted COLVAR row numbers to time as if every step were printed, so it discarded 200 ps instead of 20 ps and
+  kept only 50 ps of the exchange run. With the stride applied all six checks pass. Thresholds were not changed.
+
+### ~08:30 Documents restructured
+- The single write-up modelled on a paper was replaced by software documentation: `DESIGN.md` (implementation,
+  limits) and `VALIDATION.md` (tests and results). Request of J. Pfaendtner.
+- **Finding:** the unbiased g(r) run (job 2179299) stopped at 869 ps with a bus error at 06:07, the moment build job
+  2179607 overwrote the binary it was executing. The frames written before that are unaffected and are used.
+  Lesson: build into a new directory, never over binaries that running jobs use.

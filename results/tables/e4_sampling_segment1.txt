@@ -1,0 +1,25 @@
+samples per window after 20 ps: REX 11500, CTL 24000 (COLVAR every 10 steps = 20 fs)
+window  centre   <d> REX   <d> CTL    z     sd REX   sd CTL    z
+  0     0.26   0.2864   0.2853  +1.17   0.0172   0.0162  +1.26
+  1     0.30   0.3020   0.3016  +0.19   0.0273   0.0266  +0.68
+  2     0.34   0.3371   0.3362  +0.20   0.0382   0.0387  -0.92
+  3     0.38   0.3847   0.3868  -0.72   0.0373   0.0376  -0.27
+  4     0.42   0.4265   0.4293  -1.57   0.0356   0.0335  +2.75
+  5     0.46   0.4670   0.4636  +2.10   0.0343   0.0340  +0.22
+  6     0.50   0.5052   0.5044  +0.32   0.0359   0.0356  +0.27
+  7     0.54   0.5436   0.5430  +0.28   0.0359   0.0365  -0.55
+PASS 1 window means and widths, REX vs CTL: largest |z| 2.75 over 16 comparisons (5 blocks each)
+PASS 2 PMF, REX vs CTL: max |difference| 0.33 kJ/mol, RMS 0.15, RMS z 0.88 over 30 bins (PMF range 6.9 kJ/mol)
+PASS 3 PMF, REX vs -kT ln g(r): max |difference| 0.49 kJ/mol, RMS 0.23 over 30 bins (1737 frames, first g(r) peak 2.94 at 0.285 nm)
+PASS 3 PMF, CTL vs -kT ln g(r): max |difference| 0.53 kJ/mol, RMS 0.20 over 30 bins (1737 frames, first g(r) peak 2.94 at 0.285 nm)
+pair   observed   predicted from CTL    z
+ 0-1    0.642 +- 0.015    0.634 +- 0.014    +0.36   (625 attempts)
+ 1-2    0.467 +- 0.021    0.461 +- 0.035    +0.16   (625 attempts)
+ 2-3    0.347 +- 0.026    0.359 +- 0.027    -0.31   (625 attempts)
+ 3-4    0.429 +- 0.031    0.407 +- 0.005    +0.71   (625 attempts)
+ 4-5    0.459 +- 0.017    0.460 +- 0.009    -0.04   (625 attempts)
+ 5-6    0.426 +- 0.021    0.416 +- 0.012    +0.40   (625 attempts)
+ 6-7    0.434 +- 0.018    0.432 +- 0.023    +0.07   (625 attempts)
+PASS 4 acceptance, observed vs predicted from the no-exchange run: largest |z| 0.71 over 7 pairs
+PASS 5 replica flow: 34 complete round trips (bottom-top-bottom) of configurations in 4375 pair decisions; overall acceptance 0.458
+RESULT 6/6 checks passed

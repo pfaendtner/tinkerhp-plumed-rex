@@ -1,7 +1,7 @@
 # DRAFT — not filed. For review by J. Pfaendtner before anything is sent.
 
 Intended place: an issue at <https://github.com/TinkerTools/tinker-hp/issues>, under J. Pfaendtner's name.
-Items in [brackets] are open until the dynamics runs (B2) are analysed.
+Items in [brackets] are open until the single-replica runs are analysed.
 
 ---
 
@@ -18,8 +18,7 @@ NVIDIA L40S, bundled PLUMED 2.7.0-dev.
    length outside the box. This can be shown without PLUMED and without dynamics (below).
 
 Together: any sufficiently long GPU + PLUMED simulation of a liquid silently gets wrong forces and eventually fails.
-[In our hands a 216-water box with one PLUMED distance restraint fails after … ps; the same run without PLUMED does
-not.]
+In our hands a 216-water box with a PLUMED distance restraint fails after 75 ps.
 
 ### Minimal reproduction of (2): static, unmodified binaries, bundled example
 
@@ -36,28 +35,28 @@ for s in 0 1 2 -2; do
 done
 ```
 
-| Shift | Total potential energy (kcal/mol) |
-|---|---|
-| 0 | −1923.7494 |
-| +1 box length | −1923.7494 |
-| +2 box lengths | −1964.6077 |
-| −2 box lengths | −1964.6077 |
-
-Expected: four identical energies. The analytic gradient (`testgrad`) is affected in the same way: for MD states with
-an atom beyond one box length, the gradient of the raw structure and of the same structure wrapped into the box
-differ by up to 36.7 kcal/mol/Å; they agree to 0.0003 kcal/mol/Å when no atom is that far out.
-
-### Reproduction of (1) + (2) in dynamics [numbers to be filled in]
-
-`watersmall`, RESPA 2 fs, NVT 298 K, 500 ps, one replica:
-
-| Run | Binary | PLUMED | Result |
+| Shift | Total potential energy (kcal/mol) | Largest change of the analytic gradient (kcal/mol/Å) | Atoms with gradient changed by > 0.01 |
 |---|---|---|---|
-| A | unmodified | none | [completes] |
-| B | unmodified | `d: DISTANCE ATOMS=1,13`, `RESTRAINT ARG=d AT=0.34 KAPPA=2000` | [fails at … ps, when the first molecule is … box lengths outside] |
-| C | with the fix below | same as B | [completes] |
+| 0 | −1923.7494 | – | – |
+| +1 box length | −1923.7494 | 0.0001 | 0 of 648 |
+| +2 box lengths | −1964.6077 | 24.15 | 614 of 648 |
+| −2 box lengths | −1964.6077 | 24.15 | 614 of 648 |
 
-We also saw the failure with eight replicas (`REPLICAS 8`) on the unmodified binary.
+Expected: four identical energies and gradients (`analyze ... E` and `testgrad ... Y N N`).
+
+### Reproduction of (1) + (2) in dynamics
+
+`watersmall`, RESPA 2 fs, NVT 298 K, `REPLICAS 8`, each replica with one harmonic PLUMED restraint on the distance
+between atoms 1 and 13 (`RESTRAINT ARG=d AT=@replicas:0.26,...,0.54 KAPPA=2000`), no exchange:
+
+| Binary | Result |
+|---|---|
+| unmodified | one replica blows up after 75 ps (total energy +10⁵ kcal/mol) |
+| with the fix below, keyword not set | one replica blows up after 92 ps |
+| with the fix below, keyword set | all 8 replicas run the full 500 ps |
+
+[Single-replica runs with 1 ps frames, relating the time of failure to the first molecule passing one box length
+outside the box: to be filled in.]
 
 ### Probable cause
 
@@ -74,7 +73,7 @@ We use the second, behind a keyword so that the default is unchanged: a branch i
 molecule when `PLUMED-WRAPMOL` is in the key file. PLUMED's collective variables use the minimum-image convention by
 default, so they are unaffected. The patch (about 20 lines for this part) is at
 <https://github.com/pfaendtner/tinkerhp-plumed-rex> [repository is private until released] together with the tests.
-With it, the same eight-replica runs that failed complete, and forces stored by the MD agree with `testgrad` on the
+With it, the eight-replica run that failed completes, and forces stored by the MD agree with `testgrad` on the
 wrapped structure to 0.007 kcal/mol/Å over 48 tested states.
 
 The same repository adds replica exchange between PLUMED biases (`GREX`) to the Tinker-HP PLUMED interface, with

@@ -1,0 +1,12 @@
+--- B1 static test, unmodified binaries
+shift (box lengths)   E_pot (kcal/mol)   max |g - g(shift 0)| (kcal/mol/A)   atoms with |dg| > 0.01
+     0                   -1923.7494              0.0000                         0 of 648
+     1                   -1923.7494              0.0001                         0 of 648
+     2                   -1964.6077             24.1535                         614 of 648
+    -2                   -1964.6077             24.1535                         614 of 648
+PASS B1 the unmodified code gives a different energy for a periodic image two box lengths away: E(+1) - E(0) = +0.0000, E(+2) - E(0) = -40.8583, E(-2) - E(0) = -40.8583 kcal/mol
+--- B3 eight replicas with PLUMED restraints, no exchange (2 fs steps)
+PASS B3 unmodified binary: replica 6 blew up after step 37476 (75 ps); run ended at step 38007
+PASS B3 patched, no PLUMED-WRAPMOL: replica 1 blew up after step 46030 (92 ps); run ended at step 46215
+PASS B3 patched, PLUMED-WRAPMOL: all 8 replicas healthy to step 250000 (500 ps)
+RESULT 4/4 checks passed

@@ -11,8 +11,8 @@
 # Usage: upstream_bug.sh shift|run ...   Environment: STOCK_BIN, REX_BIN (run C only), WORK (holds common/), LAUNCH, PYTHON
 set -u
 : "${STOCK_BIN:?}" "${WORK:?}"
-LAUNCH=${LAUNCH:-"srun --mpi=pmix"}; C=$WORK/common; NSTEP=${NSTEP:-250000}
-key() { sed -e "s#^parameters .*#parameters               $C/water#" "$C/watersmall.key" > "$1"; shift; for l in "$@"; do echo "$l" >> "$1"; done; }
+LAUNCH=${LAUNCH:-"srun --mpi=pmix"}; C=$WORK/common; NSTEP=${NSTEP:-500000}
+key() { local f=$1; shift; sed -e "s#^parameters .*#parameters               $C/water#" "$C/watersmall.key" > "$f"; for l in "$@"; do echo "$l" >> "$f"; done; }
 for stage in "$@"; do
 echo "===== $stage $(date)"
 case $stage in
@@ -28,7 +28,7 @@ shift)
   ;;
 run)
   for v in A B C; do
-    mkdir -p "$WORK/bug_run/$v" && cd "$WORK/bug_run/$v" || exit 1
+    mkdir -p "$WORK/bug_dyn/$v" && cd "$WORK/bug_dyn/$v" || exit 1
     cp "$C/watersmall.xyz" w.xyz; B=$STOCK_BIN/dynamic_plm.fpa
     printf 'd: DISTANCE ATOMS=1,13\nr: RESTRAINT ARG=d AT=0.34 KAPPA=2000\nPRINT ARG=d,r.bias STRIDE=50 FILE=COLVAR\n' > plumed.dat
     case $v in

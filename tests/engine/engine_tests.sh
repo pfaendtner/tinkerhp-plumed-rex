@@ -4,7 +4,7 @@
 # The collective variable is the distance d between two tagged water oxygens (atoms 1 and 13, 0.365 nm apart in the
 # example structure); every replica holds d with a harmonic PLUMED restraint at its own centre.
 #
-# Usage:  engine_tests.sh <stage> [<stage> ...]        stages: common prep e0 e1 e1m e3 e2 e4rex e4ctl e4gr ubug
+# Usage:  engine_tests.sh <stage> [<stage> ...]        stages: common prep e0 e1 e1m e3 e2 e4rex (e4rex2) e4ctl e4gr ubug
 # Environment (all required unless a default is given):
 #   REX_BIN   directory with the patched  dynamic_plm.fpa and testgrad_plm.fpa
 #   REF_BIN   directory with the unpatched dynamic_plm.fpa (stage e0 only)
@@ -39,6 +39,15 @@ seed_dyn() { for i in $(seq 0 $((NREP-1))); do cp "$WORK/prep/w_reps00$i.dyn" "w
 run() {   # run <ntasks> <dynamic args ...>
   local n=$1; shift
   $LAUNCH -n "$n" $OUTFLAG "$DYN" "$@"; echo "exit $? : $*"
+}
+
+e4seg2() {  # second 250 ps of the exchange run, restarted from the first. The replicas share one PLUMED log; if it is
+            # left in place all replicas try to back it up at the same moment and PLUMED aborts, so it is renamed first.
+  cd "$WORK/e4/rex" || exit 1
+  [ -f plumed.log ] && mv plumed.log plumed_seg1.log
+  sed -i 's/^PLUMED-REX-SEED .*/PLUMED-REX-SEED 2/' w.key
+  run $NREP w.xyz 125000 2.0 10.0 2 298.0
+  for i in $(seq 0 $((NREP-1))); do mv COLVAR.$i COLVAR_seg2.$i; done
 }
 
 for stage in "$@"; do
@@ -111,9 +120,10 @@ e4rex)    # sampling: 2 x 250 ps with exchange every 100 steps (second segment r
   key w.key "REPLICAS $NREP" "PLUMED plumed.dat plumed.log" "PLUMED-WRAPMOL" "PLUMED-REX 100" "PLUMED-REX-SEED 1"
   run $NREP w.xyz 125000 2.0 10.0 2 298.0
   for i in $(seq 0 $((NREP-1))); do mv COLVAR.$i COLVAR_seg1.$i; done
-  sed -i 's/^PLUMED-REX-SEED .*/PLUMED-REX-SEED 2/' w.key
-  run $NREP w.xyz 125000 2.0 10.0 2 298.0
-  for i in $(seq 0 $((NREP-1))); do mv COLVAR.$i COLVAR_seg2.$i; done
+  e4seg2
+  ;;
+e4rex2)   # the second segment on its own (after a first segment)
+  e4seg2
   ;;
 e4ctl)    # the same 500 ps without exchange
   mkdir -p "$WORK/e4/ctl" && cd "$WORK/e4/ctl" || exit 1

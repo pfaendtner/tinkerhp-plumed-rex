@@ -1,6 +1,6 @@
 # Provenance
 
-Where every piece comes from and how every number in [MANUSCRIPT.md](MANUSCRIPT.md) is produced.
+Where every piece comes from and how every number in [VALIDATION.md](VALIDATION.md) is produced.
 Items marked **pending** could not be filled in on 2026-12-01 because the connection to the cluster was down when
 this file was written.
 
@@ -48,7 +48,7 @@ the added lines are in `engine_tests.sh`.
 | GPU | NVIDIA L40S (NC State Hazel cluster, Slurm) |
 | Unit tests | gfortran 16.2 (Homebrew, macOS), Python 3 + pytest |
 | Analysis | Python 3, numpy; matplotlib for the figure |
-| SHA-256 of the patched and unpatched `dynamic_plm.fpa` | **pending** (printed at the top of every `tests_<jobid>.out` on the cluster) |
+| SHA-256 of `dynamic_plm.fpa` as built | patched `8efca62e1e8250d062310e4b0fa1e6c3e616efffec226355df57e17f76979bd5`; unpatched `aadf26a1f22eeb5026e2f4ddfa5373ed4d58878d40e0f41240359171411c6dfd` |
 
 ## Cluster jobs
 
@@ -62,14 +62,18 @@ the added lines are in `engine_tests.sh`.
 | 2179778 | 8 replicas, unmodified binary, no exchange | crashed |
 | 2179607 | build, final version (wrapping keyword added) | built; binaries used for everything below |
 | 2179608 | engine tests `prep e0 e1 e1m e3 e2`, final build | all pass → `results/raw` |
-| 2179609 | E4 with exchange | finished; **not collected** |
-| 2179610 | E4 without exchange | finished; **not collected** |
-| 2179611 | patched binary without `PLUMED-WRAPMOL`, 8 replicas | **not collected** |
-| 2179857 | upstream bug: static shift test and runs A, B, C, unmodified binaries | shift test read; runs **not collected** |
+| 2179609 | E4 with exchange | segment 1 (250 ps) complete; segment 2 stopped at step 90 on a PLUMED log backup race (not an exchange fault) |
+| 2179610 | E4 without exchange, `PLUMED-WRAPMOL` | complete, 500 ps |
+| 2179299 | unbiased run for g(r), no PLUMED (binary of build 2179292) | ended with a bus error at 869 ps of 1 ns when build 2179607 replaced the binary it was running; the 1,737 frames written until then are used |
+| 2179611 | patched binary without `PLUMED-WRAPMOL`, 8 replicas | replica 1 blew up at 92 ps |
+| 2179778 | unmodified binary, 8 replicas | replica 6 blew up at 75 ps |
+| 2179857 | upstream bug: static shift test (B1); runs A, B, C | B1 valid; runs B, C invalid (script error left PLUMED out), not used |
+| 2180917 | rerun of A, B, C (B2), 1 ns | **queued** |
+| 2180918 | E4 exchange segment 2 | **queued** |
 
 ## Script → data → number
 
-| Manuscript item | Script and arguments (from `analysis/`) | Input | Saved output |
+| VALIDATION.md item | Script and arguments (from `analysis/`) | Input | Saved output |
 |---|---|---|---|
 | U1–U6 | `python -m pytest -q tests/unit` | `tests/unit/test_rex_core.f90`, `src/plumed_rex_core.inc.f90` | `tests/unit/unit_test_output.txt` |
 | E0 table | `a_e0_inert.py ../results/raw/e0` | `e0/{ref1,ref2,new}/COLVAR`, `out.log.gz` | `results/tables/e0_inert.txt` |
@@ -77,14 +81,13 @@ the added lines are in `engine_tests.sh`.
 | E1m | `a_e1_bookkeeping.py ../results/raw/e1m 20261202 --metad` | `e1m/…` | `results/tables/e1m_bookkeeping_metad.txt` |
 | E2 table, F1 | `a_e2_forces.py ../results/raw/e2 ../results/raw/e1 ../results/raw/e3/fault1` | `…_rexdump00M.txt.gz`, `e2/*.testgrad.log.gz` | `results/tables/e2_forces.txt` |
 | E3 table, figure, F2 | `a_e3_energy.py ../results/raw/e3` | `e3/{ctl,rex,fault1,fault2}/out_N.log.gz`, `COLVAR.N.gz`, rex logs | `results/tables/e3_energy.txt`, `results/raw/e3/e3_energy.{tsv,png}` |
-| E4 | `a_e4_sampling.py <e4 dir>` | **pending** | **pending** |
-| B1 energies | read from `analyze` logs of job 2179857 (`tests/engine/upstream_bug.sh shift`) | on the cluster; **copy pending** | – |
-| B1 gradient differences (36.7 / 0.0003) | first-round dumps, `testgrad` on raw and wrapped copies | `results/raw_v0_first_round.tar.gz`, directory `e2w` | – |
-| B2 | **pending** | **pending** | – |
+| E4 tables | `a_e4_sampling.py ../results/raw/e4` | `e4/rex/COLVAR_seg1.N.gz`, rex logs; `e4/ctl/COLVAR.N.gz`; `e4/gr/w.arc.gz` | `results/tables/e4_sampling_segment1.txt`, `results/raw/e4/e4_pmf.{tsv,png}` |
+| B1, B3 | `a_bug.py ../results/raw` | `bug_shift/*.analyze.log`, `*.testgrad.log.gz`; `ubug_stock/`, `ubug_patched_nowrap/`, `e4/ctl/` `out_N.log.gz` | `results/tables/bug.txt` |
+| B2 | `a_bug.py ../results/raw` | `bug_dyn/{A,B,C}` **pending** | – |
 
 Raw files larger than about 1 MB are stored gzip-compressed; the readers in `analysis/rexio.py` open either form.
 `results/raw_v0_first_round.tar.gz` is the first test round on the build without the wrapping keyword, kept as the
-record of the failures described in PROGRESS.md; no number in the manuscript depends on it except the B1 gradient line.
+record of the failures described in PROGRESS.md; no number in VALIDATION.md depends on it.
 
 ## Regenerating the raw data
 
@@ -103,7 +106,7 @@ STOCK_BIN=$REF_BIN bash tests/engine/upstream_bug.sh shift run
 - Reading of the Tinker-HP and PLUMED sources, design, patch, tests, analysis scripts, cluster job submission and
   these documents: Claude Fable 5.2 (model id `claude-fable-5-2`, Anthropic) running in Claude Code as a coding
   agent, in one session on 2026-12-01. Commits carry a `Co-Authored-By: Claude Fable 5.2` trailer.
-- The upstream wrapping problem (MANUSCRIPT.md section 5) was identified by the agent while debugging failed tests of
+- The upstream wrapping problem (VALIDATION.md, "Upstream problem") was identified by the agent while debugging failed tests of
   its own patch, during work on automated simulation workflows.
 - No number in these documents was typed from memory; each is printed by a script from raw data. The one time this
   rule was broken (a reference random number) is recorded in PROGRESS.md.

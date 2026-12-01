@@ -8,16 +8,17 @@ sense of the PLUMED–GROMACS interface: replica *i* keeps bias *i*, configurati
 problem found on the way: with PLUMED active, Tinker-HP stops wrapping molecules into the box, and its neighbour lists
 give wrong forces once a molecule has drifted more than about one box length out.
 
-> **Status: 2026-12-01, version 0.1.0, not yet released.** Unit tests and the short engine tests (inertness,
-> bookkeeping, forces, energy balance, two negative controls) pass. The 500 ps sampling comparison and the dynamics
-> part of the upstream-bug reproduction have run on the cluster but are **not yet analysed**; the sections that depend
-> on them are marked *pending* in [MANUSCRIPT.md](MANUSCRIPT.md).
+> **Status: 2026-12-01, version 0.1.0, private, not yet released.** Unit tests and all engine tests run so far pass:
+> inertness, bookkeeping, forces, energy balance, two negative controls, and sampling on the first 250 ps segment.
+> Two runs are still open (a restarted exchange segment and single-replica reproductions of the upstream problem);
+> see the summary table in [VALIDATION.md](VALIDATION.md).
 
 | Document | What it holds |
 |---|---|
-| [MANUSCRIPT.md](MANUSCRIPT.md) | What was built, how it was tested, the evidence test by test, limits |
+| [DESIGN.md](DESIGN.md) | What was missing upstream, how the exchange is implemented, limits and caveats |
+| [VALIDATION.md](VALIDATION.md) | The tests and their results, one by one, including the upstream wrapping problem |
 | [PROVENANCE.md](PROVENANCE.md) | Upstream commit and file hashes, toolchain, job numbers, script → data → number tables, authorship |
-| [PROGRESS.md](PROGRESS.md) | Chronological lab notebook, including dead ends |
+| [PROGRESS.md](PROGRESS.md) | Chronological development log, including dead ends |
 | [RESOURCES.md](RESOURCES.md) | Compute and AI-agent cost |
 | [UPSTREAM_BUG_REPORT_DRAFT.md](UPSTREAM_BUG_REPORT_DRAFT.md) | Draft report of the wrapping problem for the Tinker-HP developers (not filed) |
 
@@ -68,13 +69,15 @@ process per replica, no thermostat, constant pressure, RATTLE, integrators other
 # unit tests: gfortran and pytest, no Tinker-HP needed (about 5 s)
 python -m pytest -q tests/unit
 
-# every number in MANUSCRIPT.md from the raw logs in results/raw (numpy; matplotlib for the figure)
+# every number in VALIDATION.md from the raw logs in results/raw (numpy; matplotlib for the figure)
 cd analysis
 python a_e0_inert.py ../results/raw/e0
 python a_e1_bookkeeping.py ../results/raw/e1 20261201
 python a_e1_bookkeeping.py ../results/raw/e1m 20261202 --metad
 python a_e2_forces.py ../results/raw/e2 ../results/raw/e1 ../results/raw/e3/fault1
 python a_e3_energy.py ../results/raw/e3
+python a_e4_sampling.py ../results/raw/e4
+python a_bug.py ../results/raw
 ```
 
 To regenerate the raw data you need the patched and the unpatched binaries and one GPU:
