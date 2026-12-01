@@ -70,7 +70,13 @@ before they are fatal.
 ### Probable cause
 
 - `source/bounds.f90`: with `lplumed` true, the molecule loop is skipped and only the centre of mass of the whole
-  system is brought back.
+  system is brought back. This is deliberate: the comment there reads "with PLUMED we don't know which atoms are in
+  the cv so we wrap the whole system at once", i.e. molecules are left unwrapped so that collective variables never
+  see a molecule jump. The choice is reasonable for the collective variables; the problem is what it does to the
+  forces (next point).
+- No PLUMED input option can change this. `NOPBC`, `WHOLEMOLECULES`, `PERIODIC=` and the like only control how PLUMED
+  computes its variables from the coordinates it is given; the wrong energies and forces come from Tinker-HP's own
+  non-bonded code and appear with no PLUMED input at all (static test above).
 - The neighbour-list cell assignment folds coordinates with a single periodic image (`image_orth_inl`), which is
   correct only for atoms within one box length of the box. Without PLUMED the per-molecule wrap guarantees that;
   with PLUMED nothing does.
@@ -80,7 +86,8 @@ before they are fatal.
 Either make the cell assignment robust to any coordinate (full fold), or wrap molecules also when PLUMED is active.
 We use the second, behind a keyword so that the default is unchanged: a branch in `bounds` that wraps molecule by
 molecule when `PLUMED-WRAPMOL` is in the key file. PLUMED's collective variables use the minimum-image convention by
-default, so they are unaffected. The patch (about 20 lines for this part) is at
+default, so they are unaffected; inputs that switch it off (`NOPBC`) or that rely on unwrapped coordinates need
+`WHOLEMOLECULES` or must keep the keyword off, which is why it is opt-in. The patch (about 20 lines for this part) is at
 <https://github.com/pfaendtner/tinkerhp-plumed-rex> together with the tests.
 With it, the eight-replica run that failed completes, and forces stored by the MD agree with `testgrad` on the
 wrapped structure to 0.007 kcal/mol/Å over 48 tested states.
