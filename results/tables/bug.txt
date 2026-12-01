@@ -9,4 +9,12 @@ PASS B1 the unmodified code gives a different energy for a periodic image two bo
 PASS B3 unmodified binary: replica 6 blew up after step 37476 (75 ps); run ended at step 38007
 PASS B3 patched, no PLUMED-WRAPMOL: replica 1 blew up after step 46030 (92 ps); run ended at step 46215
 PASS B3 patched, PLUMED-WRAPMOL: all 8 replicas healthy to step 250000 (500 ps)
-RESULT 4/4 checks passed
+--- B2 one replica, frames every 1 ps
+run  frames  steps done  failed   max |x|/L over the run   first frame with |x|/L > 1.5 (ps)   last healthy step (ps)
+ A    1000     500000   no          0.552                        -                            1000.0
+ B     153      76503   yes         2.162                       64                             153.0
+ C    1000     500000   no          0.552                        -                            1000.0
+PASS B2-A unmodified, no PLUMED: molecules stay wrapped, run completes: max |x|/L 0.552, 500000 steps
+PASS B2-B unmodified with PLUMED: molecules leave the box and the run fails: max |x|/L 2.162; first frame beyond 1.5 at 64 ps; last healthy step 76501 (153.0 ps) of 500000
+PASS B2-C patched with PLUMED-WRAPMOL: molecules stay wrapped, run completes: max |x|/L 0.552, 500000 steps
+RESULT 7/7 checks passed

@@ -1,7 +1,7 @@
 # DRAFT — not filed. For review by J. Pfaendtner before anything is sent.
 
 Intended place: an issue at <https://github.com/TinkerTools/tinker-hp/issues>, under J. Pfaendtner's name.
-Items in [brackets] are open until the single-replica runs are analysed.
+The only open item is the repository link, which is private until released.
 
 ---
 
@@ -55,8 +55,17 @@ between atoms 1 and 13 (`RESTRAINT ARG=d AT=@replicas:0.26,...,0.54 KAPPA=2000`)
 | with the fix below, keyword not set | one replica blows up after 92 ps |
 | with the fix below, keyword set | all 8 replicas run the full 500 ps |
 
-[Single-replica runs with 1 ps frames, relating the time of failure to the first molecule passing one box length
-outside the box: to be filled in.]
+Single replica, same system, 1 ns, frames every 1 ps. "Largest |x|/L" is the largest coordinate of any atom in
+units of the box length (box centred on the origin):
+
+| Run | Binary | PLUMED | Largest \|x\|/L | First frame beyond 1.5 | Outcome |
+|---|---|---|---|---|---|
+| A | unmodified | none | 0.55 | never | completes 1 ns |
+| B | unmodified | `d: DISTANCE ATOMS=1,13`, `RESTRAINT ARG=d AT=0.34 KAPPA=2000` | 2.16 | 64 ps | fails at 153 ps |
+| C | with the fix below | same as B, plus the keyword | 0.55 | never | completes 1 ns |
+
+In run B the run continued for about 90 ps after the first atom passed 1.5 box lengths, so wrong forces are silent
+before they are fatal.
 
 ### Probable cause
 

@@ -29,7 +29,7 @@ def check(ok, name, detail):
 def load(run):
     out = []
     for i in range(nrep):
-        fs = sorted(f for f in os.listdir(f"{base}/{run}") if f.startswith("COLVAR") and f.endswith(f".{i}"))
+        fs = sorted({f[:-3] if f.endswith(".gz") else f for f in os.listdir(f"{base}/{run}") if f.startswith("COLVAR")} & {f"COLVAR.{i}", f"COLVAR_seg1.{i}", f"COLVAR_seg2.{i}"})
         segs = []
         for f in fs:
             a = read_colvar(f"{base}/{run}/{f}"); st, dt = colvar_steps(a)
@@ -143,7 +143,7 @@ check(trips > 0, "5 replica flow", f"{trips} complete round trips (bottom-top-bo
 try:
     import matplotlib; matplotlib.use("Agg"); import matplotlib.pyplot as plt
     fig, ax = plt.subplots(1, 2, figsize=(9.5, 3.8))
-    ax[0].plot(mid[ok], wg[ok], "-", c="k", lw=1.2, label="−kT ln g(r), unbiased 1 ns")
+    ax[0].plot(mid[ok], wg[ok], "-", c="k", lw=1.2, label="−kT ln g(r), unbiased run")
     ax[0].errorbar(mid[ok], wr[ok], er[ok], fmt="o", ms=4, c="#2a78d6", label="8 windows, exchange (PLUMED-REX)")
     ax[0].errorbar(mid[ok], wc[ok], ec[ok], fmt="s", ms=4, mfc="none", c="#d6602a", label="8 windows, no exchange")
     ax[0].set_xlabel("O–O distance (nm)"); ax[0].set_ylabel("W (kJ/mol)"); ax[0].legend(fontsize=8); ax[0].grid(alpha=.3)

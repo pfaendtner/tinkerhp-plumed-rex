@@ -2,7 +2,7 @@
 
 Evidence that the patch does what [DESIGN.md](DESIGN.md) says, test by test. Every number is printed by a script in
 `analysis/` from files in `results/raw`; [PROVENANCE.md](PROVENANCE.md) maps each one to its script and data.
-State of 2026-12-01. Two items are still open and are marked **open** below.
+State of 2026-12-01: all planned tests have run and pass.
 
 ## Summary
 
@@ -15,8 +15,9 @@ State of 2026-12-01. Two items are still open and are marked **open** below.
 | Are the forces after a swap the forces of the new state? | E2 | Yes: 48 states, stored forces equal an independent gradient to 0.007 kcal/mol/Å while the bias force changed by up to 1.9 |
 | Does a swap leak energy? | E3 | No: drift −0.065 kcal/mol/ps with 1,611 accepted swaps, −0.042 without |
 | Would the tests notice a wrong exchange? | E2-F1, E3-F2 | Yes: both deliberately broken variants are detected |
-| Does it sample the right distribution? | E4 | Yes on the first 250 ps segment: free energy within 0.5 kJ/mol of the unbiased answer and of the no-exchange run; acceptance as predicted. Second (restarted) segment: **open** |
-| Is the upstream wrapping problem real, and does the keyword fix it? | B1, B3 | Yes: unmodified code gives a 40.9 kcal/mol energy error for a periodic image; 8-replica PLUMED runs fail at 75–92 ps without the keyword and run 500 ps with it. Single-replica runs with trajectories (B2): **open** |
+| Does it sample the right distribution? | E4 | Yes: free energy within 0.33 kJ/mol of the unbiased answer over a 6.8 kJ/mol range; acceptance as predicted on all 7 pairs; 74 round trips |
+| Does a restarted run continue correctly? | E4 | Yes: the second 250 ps segment is a restart and the combined run passes |
+| Is the upstream wrapping problem real, and does the keyword fix it? | B1–B3 | Yes: unmodified code gives a 40.9 kcal/mol energy error for a periodic image; with PLUMED on, a molecule passes the limit at 64 ps and the run dies at 153 ps; with the keyword the same run completes 1 ns |
 
 ## Test system
 
@@ -130,30 +131,31 @@ is not visible in the energy (drift −0.043); it is the force test E2 that catc
 Does exchange leave the sampled distribution unchanged? Three independent estimates of the potential of mean force
 between two water oxygens, W(d) = −kT ln[P(d)/d²]:
 
-- eight windows **with** exchange every 100 steps (first 250 ps segment; first 20 ps discarded),
+- eight windows **with** exchange every 100 steps (two 250 ps segments, the second restarted from the first with
+  a new exchange seed; first 20 ps discarded),
 - the same eight windows **without** exchange (500 ps; first 20 ps discarded),
 - −kT ln g_OO(r) from an **unbiased** run of the same box (869 ps, 1,737 frames, all O–O pairs; planned as 1 ns,
   cut short by a build job that replaced its binary).
 
-`results/tables/e4_sampling_segment1.txt`, 6 of 6 checks pass. Thresholds (1 kJ/mol; 3.5 standard errors) were fixed
-before the data were seen.
+`results/tables/e4_sampling.txt`, 6 of 6 checks pass. Thresholds (1 kJ/mol; 3.5 standard errors) were fixed before
+the data were seen.
 
 | Check | Number |
 |---|---|
-| Window means and widths of *d*, exchange vs none | largest \|z\| 2.75 over 16 comparisons |
-| W(d), exchange vs no exchange | max difference 0.33 kJ/mol, RMS 0.15 (range of W: 6.9 kJ/mol; 30 bins, 0.25–0.55 nm) |
-| W(d), exchange vs unbiased | max difference 0.49 kJ/mol, RMS 0.23 |
+| Window means and widths of *d*, exchange vs none | largest \|z\| 2.91 over 16 comparisons |
+| W(d), exchange vs no exchange | max difference 0.62 kJ/mol, RMS 0.30 (range of W: 6.8 kJ/mol; 30 bins, 0.25–0.55 nm) |
+| W(d), exchange vs unbiased | max difference 0.33 kJ/mol, RMS 0.13 |
 | W(d), no exchange vs unbiased | max difference 0.53 kJ/mol, RMS 0.20 |
-| Acceptance per pair, observed vs predicted from the no-exchange samples | 0.64/0.63, 0.47/0.46, 0.35/0.36, 0.43/0.41, 0.46/0.46, 0.43/0.42, 0.43/0.43; largest \|z\| 0.71 |
-| Replica flow | 34 complete round trips of configurations through the ladder in 4,375 pair decisions; overall acceptance 0.458 |
+| Acceptance per pair, observed / predicted from the no-exchange samples | 0.62/0.63, 0.46/0.46, 0.34/0.36, 0.43/0.41, 0.44/0.46, 0.41/0.42, 0.46/0.43; largest \|z\| 1.23 |
+| Replica flow | 74 complete round trips of configurations through the ladder in 8,750 pair decisions; overall acceptance 0.450 |
 
 ![Free energy along the O–O distance](results/raw/e4/e4_pmf.png)
 
 For water the windows already overlap well without exchange, so this test shows correctness, not a speed-up.
 
-**Open:** the second 250 ps segment, restarted from the first with a new exchange seed. Its first attempt stopped at
-step 90, before any exchange, because all replicas tried to back up the shared PLUMED log at the same moment (an
-upstream restart hazard, see DESIGN.md). It is rerunning (job 2180918) with the log renamed first.
+**Restart.** The first attempt at the second segment stopped at step 90, before any exchange, because all replicas
+tried to back up the shared PLUMED log at the same moment (an upstream restart hazard, see DESIGN.md). With the old
+log renamed first the segment ran to the end (job 2180918).
 
 ## Upstream problem: molecules are not wrapped when PLUMED is active
 
@@ -198,9 +200,18 @@ Same input as the E4 control (2 fs, 298 K). A replica counts as failed when its 
 The first two rows fail in the same way, so the failure does not come from the patch; the third shows the keyword
 removes it.
 
-### B2: single replica with trajectories — open
+### B2: single replica with trajectories
 
-Three 1 ns runs with frames every 1 ps: A unmodified without PLUMED, B unmodified with one PLUMED restraint,
-C patched with the same input plus `PLUMED-WRAPMOL`. The analysis follows the largest excursion of any atom from the
-box and relates it to the time of failure. A first attempt was invalid (a quoting error in the run script left the
-PLUMED line out of runs B and C) and is not used; the rerun is job 2180917.
+One replica, 2 fs, 298 K, 1 ns, frames every 1 ps (job 2180917). For every frame the largest |coordinate| of any
+atom in units of the box length *L* (box centred on the origin); the single-image fold is valid below 1.5.
+
+| Run | Binary | PLUMED | Largest \|x\|/L | First frame beyond 1.5 | Outcome |
+|---|---|---|---|---|---|
+| A | unmodified | none | 0.55 | never | completes 1 ns |
+| B | unmodified | one distance restraint | 2.16 | 64 ps | fails at 153 ps |
+| C | patched | same + `PLUMED-WRAPMOL` | 0.55 | never | completes 1 ns |
+
+In run B the forces were wrong for about 90 ps before the run failed visibly: the damage is silent first.
+
+A first attempt at these runs was invalid (a quoting error in the run script left the PLUMED line out of B and C)
+and is not used.

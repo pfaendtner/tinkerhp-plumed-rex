@@ -1,8 +1,7 @@
 # Provenance
 
 Where every piece comes from and how every number in [VALIDATION.md](VALIDATION.md) is produced.
-Items marked **pending** could not be filled in on 2026-12-01 because the connection to the cluster was down when
-this file was written.
+
 
 ## Upstream source
 
@@ -68,8 +67,8 @@ the added lines are in `engine_tests.sh`.
 | 2179611 | patched binary without `PLUMED-WRAPMOL`, 8 replicas | replica 1 blew up at 92 ps |
 | 2179778 | unmodified binary, 8 replicas | replica 6 blew up at 75 ps |
 | 2179857 | upstream bug: static shift test (B1); runs A, B, C | B1 valid; runs B, C invalid (script error left PLUMED out), not used |
-| 2180917 | rerun of A, B, C (B2), 1 ns | **queued** |
-| 2180918 | E4 exchange segment 2 | **queued** |
+| 2180917 | rerun of A, B, C (B2), 1 ns | A and C complete; B fails at 153 ps → `results/raw/bug_dyn` |
+| 2180918 | E4 exchange segment 2 (restart) | complete, 250 ps |
 
 ## Script → data → number
 
@@ -81,9 +80,9 @@ the added lines are in `engine_tests.sh`.
 | E1m | `a_e1_bookkeeping.py ../results/raw/e1m 20261202 --metad` | `e1m/…` | `results/tables/e1m_bookkeeping_metad.txt` |
 | E2 table, F1 | `a_e2_forces.py ../results/raw/e2 ../results/raw/e1 ../results/raw/e3/fault1` | `…_rexdump00M.txt.gz`, `e2/*.testgrad.log.gz` | `results/tables/e2_forces.txt` |
 | E3 table, figure, F2 | `a_e3_energy.py ../results/raw/e3` | `e3/{ctl,rex,fault1,fault2}/out_N.log.gz`, `COLVAR.N.gz`, rex logs | `results/tables/e3_energy.txt`, `results/raw/e3/e3_energy.{tsv,png}` |
-| E4 tables | `a_e4_sampling.py ../results/raw/e4` | `e4/rex/COLVAR_seg1.N.gz`, rex logs; `e4/ctl/COLVAR.N.gz`; `e4/gr/w.arc.gz` | `results/tables/e4_sampling_segment1.txt`, `results/raw/e4/e4_pmf.{tsv,png}` |
+| E4 tables | `a_e4_sampling.py ../results/raw/e4` | `e4/rex/COLVAR_seg{1,2}.N.gz`, rex logs; `e4/ctl/COLVAR.N.gz`; `e4/gr/w.arc.gz` | `results/tables/e4_sampling.txt`, `results/raw/e4/e4_pmf.{tsv,png}` |
 | B1, B3 | `a_bug.py ../results/raw` | `bug_shift/*.analyze.log`, `*.testgrad.log.gz`; `ubug_stock/`, `ubug_patched_nowrap/`, `e4/ctl/` `out_N.log.gz` | `results/tables/bug.txt` |
-| B2 | `a_bug.py ../results/raw` | `bug_dyn/{A,B,C}` **pending** | – |
+| B2 | `a_bug.py ../results/raw` | `bug_dyn/{A,B,C}/out.log.gz`, `w.arc.gz` | `results/tables/bug.txt` |
 
 Raw files larger than about 1 MB are stored gzip-compressed; the readers in `analysis/rexio.py` open either form.
 `results/raw_v0_first_round.tar.gz` is the first test round on the build without the wrapping keyword, kept as the

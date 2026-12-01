@@ -141,3 +141,10 @@ Times are local (US Eastern) on 2026-12-01 unless noted. "Decision" marks a desi
 - **Finding:** the unbiased g(r) run (job 2179299) stopped at 869 ps with a bus error at 06:07, the moment build job
   2179607 overwrote the binary it was executing. The frames written before that are unaffected and are used.
   Lesson: build into a new directory, never over binaries that running jobs use.
+
+### ~09:10 Last two runs in
+- B2 (job 2180917): unmodified without PLUMED and patched with `PLUMED-WRAPMOL` complete 1 ns with no atom beyond
+  0.55 box lengths; unmodified with PLUMED has an atom beyond 1.5 box lengths from 64 ps and fails at 153 ps.
+- E4 segment 2 (job 2180918) complete. Full 500 ps: 6 of 6 checks pass (exchange vs unbiased: 0.33 kJ/mol).
+- The analysis did not find the gzip-compressed COLVAR files at first (file listing by suffix); fixed.
+- Open: token count in RESOURCES.md; integrators other than RESPA untested.
