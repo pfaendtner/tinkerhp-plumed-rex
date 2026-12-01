@@ -112,4 +112,4 @@ STOCK_BIN=$REF_BIN bash tests/engine/upstream_bug.sh shift run
 
 ## Redaction
 
-In the `plumed.log` files under `results/raw`, the cluster user name was replaced by `<user>`. Nothing else in the raw files was edited.
+In the `plumed.log` files under `results/raw` and inside `results/raw_v0_first_round.tar.gz`, the cluster user name was replaced by `<user>`. Nothing else in the raw files was edited.

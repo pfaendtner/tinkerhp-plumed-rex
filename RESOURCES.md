@@ -1,6 +1,6 @@
 # Resources
 
-What the work cost. Wall times are from Slurm accounting (`sacct`). The token count is **pending**.
+What the work cost. Wall times are from Slurm accounting (`sacct`). The token count was not recorded.
 
 ## Compute
 
@@ -29,5 +29,5 @@ Throughput for orientation: eight replicas of the 648-atom test system share one
 |---|---|
 | Model | Claude Fable 5.2 (`claude-fable-5-2`) in Claude Code |
 | Sessions | 1 (2026-12-01, about 04:00 to the time of writing) |
-| Tokens | **pending** |
+| Tokens | not recorded |
 | Human time | direction and review by J. Pfaendtner |
