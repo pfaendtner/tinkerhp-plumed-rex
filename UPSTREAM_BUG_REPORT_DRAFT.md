@@ -1,7 +1,7 @@
 # DRAFT — not filed. For review by J. Pfaendtner before anything is sent.
 
 Intended place: an issue at <https://github.com/TinkerTools/tinker-hp/issues>, under J. Pfaendtner's name.
-The only open item is the repository link, which is private until released.
+The repository linked below is public.
 
 ---
 
@@ -81,7 +81,7 @@ Either make the cell assignment robust to any coordinate (full fold), or wrap mo
 We use the second, behind a keyword so that the default is unchanged: a branch in `bounds` that wraps molecule by
 molecule when `PLUMED-WRAPMOL` is in the key file. PLUMED's collective variables use the minimum-image convention by
 default, so they are unaffected. The patch (about 20 lines for this part) is at
-<https://github.com/pfaendtner/tinkerhp-plumed-rex> [repository is private until released] together with the tests.
+<https://github.com/pfaendtner/tinkerhp-plumed-rex> together with the tests.
 With it, the eight-replica run that failed completes, and forces stored by the MD agree with `testgrad` on the
 wrapped structure to 0.007 kcal/mol/Å over 48 tested states.
 

@@ -8,7 +8,7 @@ sense of the PLUMED–GROMACS interface: replica *i* keeps bias *i*, configurati
 problem found on the way: with PLUMED active, Tinker-HP stops wrapping molecules into the box, and its neighbour lists
 give wrong forces once a molecule has drifted more than about one box length out.
 
-> **Status: 2026-12-01, version 0.1.0, private, not yet released.** Unit tests and all engine tests pass:
+> **Status: 2026-12-01, version 0.1.0.** Unit tests and all engine tests pass:
 > inertness, bookkeeping, forces, energy balance, two negative controls, sampling and restart. See the summary
 > table in [VALIDATION.md](VALIDATION.md).
 
