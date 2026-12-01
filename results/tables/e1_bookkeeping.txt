@@ -1,0 +1,11 @@
+PASS 1 identical decisions on all replicas: 8 logs, 700 pair decisions each, max |difference| 0.0e+00
+PASS 2 random stream = MRG32k3a(seed): max |u - u_ref| 1.1e-16 over 700 numbers
+PASS 3 Metropolis rule: 0 of 700 decisions differ; 182 with delta <= 0, 145 accepted with delta > 0
+PASS 3b delta = (dBias_lo + dBias_hi)/kT: kT 0.592187 kcal/mol, max dev 1.8e-15
+PASS 4 GREX bias differences = analytic harmonic values: max |dBias - analytic| 3.6e-13 kcal/mol over 1400 values (|dBias| up to 4.84)
+PASS 5 pairing pattern: 200 attempts every 50 steps, 0 with unexpected pairs
+PASS 6 swap executed for every accepted pair; bias_new = bias_predicted: 327 accepted pairs, 654 swap records, max |bias_new - bias_predicted| 8.9e-16 kcal/mol
+PASS 6b bias_new = own bias on the partner's distance (COLVAR): max deviation 2.4e-13 kcal/mol
+PASS 7 continuity one step later: accepted: |d_new - d_partner_old| max 0.0042 nm while |d_new - d_own_old| is up to 0.115 nm (mean 0.024); rejected: |d_new - d_own_old| max 0.0039 nm
+acceptance per pair: 0-1: 0.70 1-2: 0.55 2-3: 0.29 3-4: 0.34 4-5: 0.49 5-6: 0.43 6-7: 0.47
+RESULT 9/9 checks passed

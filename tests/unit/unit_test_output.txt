@@ -1,0 +1,27 @@
+PASS rng_reference_values  max deviation of the first 5 values  0.00E+00
+PASS rng_uniformity  mean  0.499859 var  0.083332 lag1  0.000254 chi2(99)    93.91
+PASS rng_streams  same seed differences 0; different seed coincidences 0
+PASS partner_pattern  violations for 1..64 replicas, 6 attempts: 0
+PASS metropolis_criterion  max |z| of acceptance frequency vs exp(-delta):   0.59 (delta 0.1, 1, 3; limits and NaN ok)
+PASS ladder_detailed_balance  max |z| of mean and variance over 6 replicas:  0.61; acceptance  0.396 (analytic erfc(0.6) = 0.396)
+RNG 1  0.12701112204657714
+RNG 2  0.31852756539679450
+RNG 3  0.30918601558327008
+RNG 4  0.82584686292711362
+RNG 5  0.22162991578202290
+RNG 6  0.53339538791827878
+RNG 7  0.48077420331561810
+RNG 8  0.35555987943812623
+RNG 9  0.13598841039594017
+RNG 10  0.75585223716154359
+RNG 11  0.57555531890026912
+RNG 12  0.41006409360406260
+RNG 13  0.32632967943245861
+RNG 14  0.24037805455705044
+RNG 15  0.61006298239647894
+RNG 16  0.90418091837075343
+RNG 17  0.29897494339076530
+RNG 18  0.03415449711124772
+RNG 19  0.96642507193992278
+RNG 20  0.14349540738552921
+ALL UNIT TESTS PASSED

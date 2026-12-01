@@ -1,0 +1,9 @@
+PASS 1 identical decisions on all replicas: 8 logs, 350 pair decisions each, max |difference| 0.0e+00
+PASS 2 random stream = MRG32k3a(seed): max |u - u_ref| 1.1e-16 over 350 numbers
+PASS 3 Metropolis rule: 0 of 350 decisions differ; 128 with delta <= 0, 71 accepted with delta > 0
+PASS 3b delta = (dBias_lo + dBias_hi)/kT: kT 0.592187 kcal/mol, max dev 1.8e-15
+PASS 5 pairing pattern: 100 attempts every 50 steps, 0 with unexpected pairs
+PASS 6 swap executed for every accepted pair; bias_new = bias_predicted: 199 accepted pairs, 398 swap records, max |bias_new - bias_predicted| 1.3e-15 kcal/mol (tolerance: one hill)
+PASS 7 continuity one step later: accepted: |d_new - d_partner_old| max 0.0035 nm while |d_new - d_own_old| is up to 0.143 nm (mean 0.036); rejected: |d_new - d_own_old| max 0.0036 nm
+acceptance per pair: 0-1: 0.68 1-2: 0.56 2-3: 0.60 3-4: 0.46 4-5: 0.58 5-6: 0.56 6-7: 0.54
+RESULT 7/7 checks passed

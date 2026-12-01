@@ -1,0 +1,544 @@
+diff -U1 -r a/v1.3/GPU/source/MOD_plumed.f90 b/v1.3/GPU/source/MOD_plumed.f90
+--- a/v1.3/GPU/source/MOD_plumed.f90	2026-12-01 05:14:21
++++ b/v1.3/GPU/source/MOD_plumed.f90	2026-12-01 06:01:28
+@@ -12,2 +12,5 @@
+    logical:: lplumed=.false.
++!     pl_wrapmol  wrap molecules into the box while PLUMED is active
++!                 (keyword PLUMED-WRAPMOL)
++   logical:: pl_wrapmol=.false.
+    real(r_p) energyUnits
+@@ -21,2 +24,23 @@
+    real(r_p) :: pl_virial(3,3), pl_epot
++!
++!     replica exchange through PLUMED GREX (keyword PLUMED-REX)
++!     rex_stride    MD steps between exchange attempts (0 = off)
++!     rex_seed      seed of the exchange random number stream
++!     rex_temp      temperature used in the Metropolis criterion (K)
++!     rex_debug     number of accepted swaps to dump for verification
++!     rex_fault     test only: 1 = leave the partner's PLUMED force in the
++!                   accelerations, 2 = do not rebuild the neighbour lists
++!     rex_nattempt  exchange attempts made so far
++!     rex_ntry/rex_nacc  attempts and acceptances per pair (i-1,i)
++!
++   integer  :: rex_stride = 0
++   integer  :: rex_seed = 12345
++   integer  :: rex_debug = 0
++   integer  :: rex_fault = 0
++   integer  :: rex_nattempt = 0
++   integer  :: rex_ndump = 0
++   integer  :: rex_unit = -1
++   real(8)  :: rex_temp = 0.0d0
++   real(8)  :: rex_rng(6)
++   integer  ,allocatable:: rex_ntry(:),rex_nacc(:)
+ 
+@@ -32,2 +56,6 @@
+          real(r_p) ,intent(inout):: derivs(:,:)
++      end subroutine
++      module subroutine plumed_rex(istep)
++         implicit none
++         integer   ,intent(in)   :: istep
+       end subroutine
+diff -U1 -r a/v1.3/GPU/source/bounds.f90 b/v1.3/GPU/source/bounds.f90
+--- a/v1.3/GPU/source/bounds.f90	2026-12-01 06:01:18
++++ b/v1.3/GPU/source/bounds.f90	2026-12-01 06:01:28
+@@ -264,3 +264,3 @@
+    use colvars     ,only: use_colvars,ncvatomsmol,cvatomsmol
+-   use plumed      ,only: lplumed
++   use plumed      ,only: lplumed,pl_wrapmol
+    use parallel    ,only: gather_positions
+@@ -310,2 +310,20 @@
+ 20          continue
++         end do
++         call boundslist(nlist,list)
++      end do
++
++   else if (lplumed.and.pl_wrapmol) then
++!
++!      keyword PLUMED-WRAPMOL: wrap molecule by molecule, as
++!      without PLUMED (every PLUMED variable must then use periodic
++!      boundary conditions). Without it nothing is wrapped while PLUMED
++!      is active, and the neighbour-list cells, which take one periodic
++!      image only, fail once an atom is more than one box length outside
++!      the box.
++!
++      do i = 1, nmol
++         nlist = 0
++         do j = imol(1,i), imol(2,i)
++            nlist = nlist + 1
++            list(nlist) = kmol(j)
+          end do
+diff -U1 -r a/v1.3/GPU/source/dynamic.f90 b/v1.3/GPU/source/dynamic.f90
+--- a/v1.3/GPU/source/dynamic.f90	2026-12-01 05:14:21
++++ b/v1.3/GPU/source/dynamic.f90	2026-12-01 05:14:57
+@@ -62,2 +62,3 @@
+    use mpi, only: MPI_IN_PLACE,MPI_REAL8,MPI_REDUCE,MPI_SUM
++   use plumed, only: lplumed,plumed_rex
+    use potent  ,only: use_ml_embedding
+@@ -225,2 +226,5 @@
+       call timer_exit( timer_timestep )
++
++      ! Replica exchange through PLUMED (keyword PLUMED-REX)
++      if (lplumed) call plumed_rex(istep)
+ 
+diff -U1 -r a/v1.3/GPU/source/plumed.f90 b/v1.3/GPU/source/plumed.f90
+--- a/v1.3/GPU/source/plumed.f90	2026-12-01 05:14:21
++++ b/v1.3/GPU/source/plumed.f90	2026-12-01 06:01:28
+@@ -14,5 +14,14 @@
+ submodule(plumed) PlumedImp
+-   use atoms    ,only: pbcWrapIdx
++   use atoms    ,only: pbcWrapIdx,pbcWrap,pbcunwrap
+    use atomsMirror
+    use atmtyp
++   use bath     ,only: kelvin,isobaric,isothermal
++   use files    ,only: filename,leng
++   use freeze   ,only: use_rattle
++   use keys     ,only: nkey,keyline
++   use mdstuf   ,only: integrate
++   use moldyn   ,only: v,a,aalt
++   use mpi
++   use units    ,only: gasconst,convert
++   use uprior   ,only: use_pred,nualt,nualt1,lalt,lshalt,maxualt
+    use boxes
+@@ -28,4 +37,6 @@
+    implicit none
++   real(r_p),allocatable:: rex_plf(:,:)
+ contains
+ #include "convert.inc.f90"
++#include "plumed_rex_core.inc.f90"
+ 
+@@ -35,3 +46,5 @@
+ #ifdef PLUMED
+-      integer i
++      integer i,inext
++      character*20  keyword
++      character*240 record
+       ! Initiate plumed
+@@ -39,2 +52,13 @@
+ 
++      ! keyword PLUMED-WRAPMOL (see subroutine bounds)
++      pl_wrapmol = .false.
++      do i = 1, nkey
++         inext  = 1
++         record = keyline(i)
++         call gettext (record,keyword,inext)
++         call upcase (keyword)
++         if (keyword(1:15) .eq. 'PLUMED-WRAPMOL ')&
++            &pl_wrapmol = .true.
++      end do
++
+       ! Allocate memory
+@@ -79,2 +103,3 @@
+       end do
++      if (use_reps) call rex_setup
+ #else
+@@ -97,2 +122,3 @@
+       if (lplumed) then
++         call rex_summary
+          call plumed_f_gfinalize()
+@@ -216,2 +242,406 @@
+       call timer_exit(timer_plumed,quiet_timers)
++#endif
++   end subroutine
++
++!
++!     ###################################################################
++!     ##                                                               ##
++!     ##  Replica exchange through PLUMED GREX  (keyword PLUMED-REX)   ##
++!     ##                                                               ##
++!     ###################################################################
++!
++!     Hamiltonian (bias) replica exchange between the replicas of a
++!     REPLICAS run. Every replica has the same force field, temperature
++!     and box and its own PLUMED bias. Every rex_stride steps neighbouring
++!     replicas attempt to exchange their configurations with the
++!     Metropolis criterion on the change of the total bias energy, which
++!     PLUMED evaluates ("GREX calculate"), exactly as in the PLUMED
++!     patches for GROMACS. An accepted exchange swaps positions,
++!     velocities and accelerations (the restart state of Tinker-HP); the
++!     PLUMED force of the partner is removed from the slow acceleration
++!     and the PLUMED force of this replica at the new positions is
++!     added, so the next step starts from consistent forces.
++!
++!     Keywords (key file):
++!       PLUMED-REX       n     attempt an exchange every n MD steps
++!       PLUMED-REX-SEED  s     seed of the exchange random stream (12345)
++!       PLUMED-REX-TEMP  T     temperature in the criterion (default: bath)
++!       PLUMED-REX-DEBUG m     dump the state after the first m swaps
++!       PLUMED-REX-FAULT k     test only, deliberately WRONG exchange:
++!                              1 = keep the partner's PLUMED force,
++!                              2 = keep the old neighbour lists
++!
++   subroutine rex_setup
++      implicit none
++#ifdef PLUMED
++      integer ikey,inext,ios,rcomm,irep,nrep,ierr
++      character*20  keyword
++      character*240 record,string
++      character*3   numrep
++!
++      rex_stride = 0
++      do ikey = 1, nkey
++         inext  = 1
++         record = keyline(ikey)
++         call gettext (record,keyword,inext)
++         call upcase (keyword)
++         string = record(inext:240)
++         ios    = 0
++         if (keyword(1:11) .eq. 'PLUMED-REX ') then
++            read (string,*,iostat=ios) rex_stride
++         else if (keyword(1:16) .eq. 'PLUMED-REX-SEED ') then
++            read (string,*,iostat=ios) rex_seed
++         else if (keyword(1:16) .eq. 'PLUMED-REX-TEMP ') then
++            read (string,*,iostat=ios) rex_temp
++         else if (keyword(1:17) .eq. 'PLUMED-REX-DEBUG ') then
++            read (string,*,iostat=ios) rex_debug
++         else if (keyword(1:17) .eq. 'PLUMED-REX-FAULT ') then
++            read (string,*,iostat=ios) rex_fault
++         end if
++         if (ios.ne.0) then
++            write(0,*) 'PLUMED-REX: cannot read keyword ',trim(keyword)
++            call fatal
++         end if
++      end do
++      if (rex_stride.le.0) return
++!
++!     conditions under which the exchange below is valid
++!
++      rcomm = get_root_comm()
++      if (rcomm.eq.MPI_COMM_NULL) then
++         write(0,*) 'PLUMED-REX: no replica communicator'
++         call fatal
++      end if
++      call MPI_Comm_rank(rcomm,irep,ierr)
++      call MPI_Comm_size(rcomm,nrep,ierr)
++      if (nproc.ne.1) then
++         write(0,*) 'PLUMED-REX: needs one MPI process per replica'
++         call fatal
++      end if
++      if (r_p.ne.8) then
++         write(0,*) 'PLUMED-REX: needs double precision dynamics (r_p=8)'
++         call fatal
++      end if
++      if (.not.isothermal) then
++         write(0,*) 'PLUMED-REX: needs a thermostat (in a constant',&
++            &' energy run the energy check of Tinker-HP stops at the',&
++            &' first exchange)'
++         call fatal
++      end if
++      if (isobaric) then
++         write(0,*) 'PLUMED-REX: constant pressure is not supported;',&
++            &' all replicas must share one fixed box'
++         call fatal
++      end if
++      if (use_rattle) then
++         write(0,*) 'PLUMED-REX: RATTLE constraints are not supported'
++         call fatal
++      end if
++      if (.not.(integrate.eq.'VERLET'.or.integrate.eq.'RESPA'.or.&
++         &integrate.eq.'BAOAB'.or.integrate.eq.'BAOABRESPA')) then
++         write(0,*) 'PLUMED-REX: integrator ',trim(integrate),&
++            &' is not supported (VERLET, RESPA, BAOAB, BAOABRESPA)'
++         call fatal
++      end if
++      if (rex_temp.le.0.0d0) rex_temp = real(kelvin,8)
++      if (rex_temp.le.0.0d0) then
++         write(0,*) 'PLUMED-REX: no temperature; set PLUMED-REX-TEMP'
++         call fatal
++      end if
++!
++      call rex_rng_seed(rex_rng,rex_seed)
++      if (allocated(rex_ntry)) deallocate(rex_ntry)
++      if (allocated(rex_nacc)) deallocate(rex_nacc)
++      if (allocated(rex_plf))  deallocate(rex_plf)
++      allocate (rex_ntry(nrep),rex_nacc(nrep),rex_plf(3,n))
++      rex_ntry     = 0
++      rex_nacc     = 0
++      rex_nattempt = 0
++      rex_ndump    = 0
++!
++!     one log per replica; the "E" records are identical in all of them
++!
++      write(numrep,'(i3.3)') irep
++      open (newunit=rex_unit,file=filename(1:leng)//'_reps'//numrep//&
++         &'_rex.log',status='unknown',position='append',action='write')
++      write(rex_unit,'(a)') '# PLUMED-REX: Hamiltonian replica exchange'&
++         &//' through PLUMED GREX'
++      write(rex_unit,'(a,i0,a,i0,a,i0,a,i0,a,f10.4,a,a)') '# replica ',&
++         &irep,' of ',nrep,'  stride ',rex_stride,'  seed ',rex_seed,&
++         &'  T ',rex_temp,'  integrator ',trim(integrate)
++      if (rex_fault.ne.0) write(rex_unit,'(a,i0,a)') '# WARNING: '&
++         &//'PLUMED-REX-FAULT ',rex_fault,' is set: this run is a'&
++         &//' deliberately wrong negative control'
++      if (.not.pl_wrapmol) write(rex_unit,'(a)') '# WARNING: '&
++         &//'PLUMED-WRAPMOL is not set; long runs of a liquid'&
++         &//' fail once an atom leaves the box by more than its length'
++      write(rex_unit,'(a)') '# E attempt step plumed_step lo hi dBias_lo'&
++         &//' dBias_hi delta/kT u accepted     (energies in kcal/mol)'
++      write(rex_unit,'(a)') '# S attempt step plumed_step replica partner'&
++         &//' bias_old bias_predicted bias_new max|dF_bias|'&
++         &//'  (kcal/mol, kcal/mol/A)'
++      flush(rex_unit)
++#endif
++   end subroutine
++
++   subroutine rex_summary
++      implicit none
++#ifdef PLUMED
++      integer ihi
++      if (rex_stride.le.0 .or. rex_unit.lt.0) return
++      write(rex_unit,'(a,i0)') '# summary: exchange attempts ',&
++         &rex_nattempt
++      do ihi = 1, size(rex_ntry)-1
++         write(rex_unit,'(a,i0,a,i0,a,i0,a,i0,a,f7.4)') '# pair ',ihi-1,&
++            &'-',ihi,'  tried ',rex_ntry(ihi),'  accepted ',&
++            &rex_nacc(ihi),'  ratio ',&
++            &real(rex_nacc(ihi),8)/real(max(1,rex_ntry(ihi)),8)
++      end do
++      close(rex_unit)
++      rex_unit   = -1
++      rex_stride = 0
++#endif
++   end subroutine
++
++   module subroutine plumed_rex(istep)
++      implicit none
++      integer,intent(in):: istep
++#ifdef PLUMED
++      integer rcomm,irep,nrep,ierr,ilo,ihi,ipartner,i,j,iacc
++      real(8) dlo,dhi,delta,u,kt,bias_old,dme
++      logical accepted,swap_me
++      character*48 cmd
++
++      if (rex_stride.le.0) return
++      if (mod(istep,rex_stride).ne.0) return
++      call timer_enter(timer_plumed)
++      if (deb_Path) print*,'plumed_rex'
++
++      rcomm = get_root_comm()
++      call MPI_Comm_rank(rcomm,irep,ierr)
++      call MPI_Comm_size(rcomm,nrep,ierr)
++      rex_nattempt = rex_nattempt + 1
++      kt = gasconst*rex_temp
++!
++!     the configuration offered for exchange is the current one; keep
++!     the PLUMED force that entered the current accelerations
++!
++!$acc wait
++      call download_mirror_position()
++      do i = 1,n
++         pl_pos(1,i) = x(i)
++         pl_pos(2,i) = y(i)
++         pl_pos(3,i) = z(i)
++         do j = 1,3
++            rex_plf(j,i) = pl_force(j,i)
++         end do
++      end do
++      bias_old = 0.0d0
++      call plumed_f_gcmd("getBias"//char(0),bias_old)
++!
++!     PLUMED evaluates this replica's bias on the partner's positions
++!
++      ipartner = rex_partner(irep,nrep,rex_nattempt)
++      call plumed_f_gcmd("GREX savePositions"//char(0),0)
++      call plumed_f_gcmd("GREX setPartner"//char(0),ipartner)
++      call plumed_f_gcmd("GREX calculate"//char(0),0)
++      call plumed_f_gcmd("GREX shareAllDeltaBias"//char(0),0)
++!
++!     every replica takes the same decisions: the bias differences are
++!     shared and the random stream is identical
++!
++      swap_me = .false.
++      dme     = 0.0d0
++      do ihi = 1, nrep-1
++         if (mod(ihi,2).ne.mod(rex_nattempt,2)) cycle
++         ilo = ihi - 1
++         dlo = 0.0d0
++         dhi = 0.0d0
++         write(cmd,'(a,i0)') 'GREX getDeltaBias ',ilo
++         call plumed_f_gcmd(trim(cmd)//char(0),dlo)
++         write(cmd,'(a,i0)') 'GREX getDeltaBias ',ihi
++         call plumed_f_gcmd(trim(cmd)//char(0),dhi)
++         delta    = (dlo + dhi)/kt
++         u        = rex_rng_next(rex_rng)
++         accepted = rex_accept(delta,u)
++         iacc     = merge(1,0,accepted)
++         rex_ntry(ihi) = rex_ntry(ihi) + 1
++         rex_nacc(ihi) = rex_nacc(ihi) + iacc
++         write(rex_unit,'(a,3(1x,i0),2(1x,i0),3(1x,es23.15),1x,f18.16,'&
++            &//'1x,i0)') 'E',rex_nattempt,istep,ncount,ilo,ihi,dlo,dhi,&
++            &delta,u,iacc
++         if (irep.eq.ilo) dme = dlo
++         if (irep.eq.ihi) dme = dhi
++         if (accepted.and.(irep.eq.ilo.or.irep.eq.ihi)) swap_me = .true.
++      end do
++
++      if (swap_me) call rex_swap(rcomm,irep,ipartner,istep,bias_old,dme)
++      flush(rex_unit)
++      call timer_exit(timer_plumed,quiet_timers)
++#endif
++   end subroutine
++!
++!     rex_swap: exchange the dynamical state with the partner replica
++!
++   subroutine rex_swap(rcomm,irep,ipartner,istep,bias_old,dme)
++      implicit none
++      integer,intent(in):: rcomm,irep,ipartner,istep
++      real(8),intent(in):: bias_old,dme
++#ifdef PLUMED
++      integer i,j,k,nbuf,ierr,iu,nw
++      integer mstat(MPI_STATUS_SIZE)
++      real(8) bias_new,dfmax,df
++      real(8),allocatable:: sbuf(:),rbuf(:)
++      integer,allocatable:: wbuf(:)
++      character*3 numrep,numdump
++!
++!     pack box, positions, velocities, slow and fast accelerations and
++!     the PLUMED force contained in the slow acceleration
++!
++      nbuf = 3 + 15*n
++      allocate (sbuf(nbuf),rbuf(nbuf))
++!$acc wait
++      call download_mirror_position()
++!$acc update host(v,a,aalt)
++      sbuf(1) = xbox
++      sbuf(2) = ybox
++      sbuf(3) = zbox
++      k = 3
++      do i = 1,n
++         sbuf(k+1) = x(i)
++         sbuf(k+2) = y(i)
++         sbuf(k+3) = z(i)
++         do j = 1,3
++            sbuf(k+3+j)  = v(j,i)
++            sbuf(k+6+j)  = a(j,i)
++            sbuf(k+9+j)  = aalt(j,i)
++            sbuf(k+12+j) = rex_plf(j,i)
++         end do
++         k = k + 15
++      end do
++      call MPI_Sendrecv(sbuf,nbuf,MPI_REAL8,ipartner,2067,&
++         &rbuf,nbuf,MPI_REAL8,ipartner,2067,rcomm,mstat,ierr)
++      if (abs(rbuf(1)-xbox).gt.1.0d-6 .or. abs(rbuf(2)-ybox).gt.1.0d-6&
++         &.or. abs(rbuf(3)-zbox).gt.1.0d-6) then
++         write(0,*) 'PLUMED-REX: replicas ',irep,ipartner,&
++            &' have different boxes; exchange is not possible'
++         call fatal
++      end if
++!
++!     unpack; remove the partner's PLUMED force from the slow part
++!
++      k = 3
++      do i = 1,n
++         x(i) = rbuf(k+1)
++         y(i) = rbuf(k+2)
++         z(i) = rbuf(k+3)
++         do j = 1,3
++            v(j,i)    = rbuf(k+3+j)
++            a(j,i)    = rbuf(k+6+j)
++            if (rex_fault.ne.1) a(j,i) = a(j,i)&
++               &- convert*rbuf(k+12+j)/mass(i)
++            aalt(j,i) = rbuf(k+9+j)
++         end do
++         k = k + 15
++      end do
++      if (pbcunwrap .and. allocated(pbcWrap)) then
++         nw = size(pbcWrap)
++         allocate (wbuf(nw))
++!$acc update host(pbcWrap)
++         wbuf = pbcWrap
++         call MPI_Sendrecv_replace(wbuf,nw,MPI_INTEGER,ipartner,2068,&
++            &ipartner,2068,rcomm,mstat,ierr)
++         pbcWrap = wbuf
++!$acc update device(pbcWrap)
++         deallocate (wbuf)
++      end if
++!
++!     PLUMED force of this replica at the new positions: same PLUMED
++!     step, forces only, no update (no hills, no output)
++!
++      do i = 1,n
++         pl_pos(1,i) = x(i)
++         pl_pos(2,i) = y(i)
++         pl_pos(3,i) = z(i)
++         do j = 1,3
++            pl_force(j,i) = 0.0_re_p
++         end do
++      end do
++      pl_virial = 0.0_re_p
++      call plumed_f_gcmd("setAtomsNlocal"//char(0),nloc)
++      call plumed_f_gcmd("setAtomsGatindex"//char(0),pl_glob)
++      call plumed_f_gcmd("setStep"//char(0),ncount)
++      call plumed_f_gcmd("setMasses"//char(0),pl_mass)
++      call plumed_f_gcmd("setPositions"//char(0),pl_pos)
++      call plumed_f_gcmd("setForces"//char(0),pl_force)
++      call plumed_f_gcmd("setBox"//char(0),lvec)
++      call plumed_f_gcmd("setVirial"//char(0),pl_virial)
++      call plumed_f_gcmd("setEnergy"//char(0),pl_epot)
++      call plumed_f_gcmd("prepareCalc"//char(0),0)
++      call plumed_f_gcmd("performCalcNoUpdate"//char(0),0)
++      bias_new = 0.0d0
++      call plumed_f_gcmd("getBias"//char(0),bias_new)
++      dfmax = 0.0d0
++      k = 3
++      do i = 1,n
++         do j = 1,3
++            if (rex_fault.ne.1) a(j,i) = a(j,i)&
++               &+ convert*pl_force(j,i)/mass(i)
++            df     = abs(pl_force(j,i) - rbuf(k+12+j))
++            if (df.gt.dfmax) dfmax = df
++         end do
++         k = k + 15
++      end do
++      write(rex_unit,'(a,3(1x,i0),2(1x,i0),4(1x,es23.15))') 'S',&
++         &rex_nattempt,istep,ncount,irep,ipartner,bias_old,bias_old+dme,&
++         &bias_new,dfmax
++!
++!     optional dump of the state after the swap (verification)
++!
++      if (rex_ndump.lt.rex_debug) then
++         rex_ndump = rex_ndump + 1
++         write(numrep ,'(i3.3)') irep
++         write(numdump,'(i3.3)') rex_ndump
++         open (newunit=iu,file=filename(1:leng)//'_reps'//numrep//&
++            &'_rexdump'//numdump//'.txt',status='replace',action='write')
++         write(iu,'(a)') '# n attempt step replica partner / box / '&
++            &//'per atom: x y z  v(3)  a(3)  aalt(3)  F_plumed_new(3)'&
++            &//'  F_plumed_partner(3)  mass'
++         write(iu,'(5(1x,i0))') n,rex_nattempt,istep,irep,ipartner
++         write(iu,'(3(1x,es23.15))') xbox,ybox,zbox
++         k = 3
++         do i = 1,n
++            write(iu,'(19(1x,es23.15))') x(i),y(i),z(i),v(1:3,i),&
++               &a(1:3,i),aalt(1:3,i),pl_force(1:3,i),&
++               &rbuf(k+13),rbuf(k+14),rbuf(k+15),real(mass(i),8)
++            k = k + 15
++         end do
++         close(iu)
++      end if
++      deallocate (sbuf,rbuf)
++!
++!     new state to the device; then the same sequence Tinker-HP uses
++!     after reading a replica restart file (mdinitreps): the neighbour
++!     lists are rebuilt for the new positions and the induced dipole
++!     predictor history, which belongs to the old positions, is cleared
++!
++!$acc update device(x(:),y(:),z(:),v,a,aalt)
++      if (t_p.ne.r_p) then
++         call reCast_position
++!$acc wait
++         call download_position
++      end if
++      if (rex_fault.eq.2) return
++      if (use_pred) then
++         nualt  = 0
++         nualt1 = 0
++         lshalt = maxualt + 1
++         lalt   = maxualt + 1
++      end if
++      call ddpme3d
++      call reinitnl(0)
++      call reassignpme(.true.)
++      call mechanicstep(0)
++      call allocstep
++      call nblist(0)
+ #endif

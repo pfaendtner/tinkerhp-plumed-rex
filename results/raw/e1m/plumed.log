@@ -1,0 +1,68 @@
+PLUMED: PLUMED is starting
+PLUMED: Version: 2.7.0-dev (git: Unknown) compiled on Nov 20 2026 at 22:06:17
+PLUMED: Please cite these papers when using PLUMED [1][2]
+PLUMED: For further information see the PLUMED web page at http://www.plumed.org
+PLUMED: Root: /gpfs_common/share03/pfaendtnergroup/<user>/agents/polarization_model_comparison/c1_amoeba/src/tinker-hp/v1.3/GPU/plumed2/plumed/Portland/lib/plumed
+PLUMED: For installed feature, see /gpfs_common/share03/pfaendtnergroup/<user>/agents/polarization_model_comparison/c1_amoeba/src/tinker-hp/v1.3/GPU/plumed2/plumed/Portland/lib/plumed/src/config/config.txt
+PLUMED: Molecular dynamics engine: TinkerHPsetMDEngine
+PLUMED: Precision of reals: 8
+PLUMED: Running over 1 node
+PLUMED: Number of threads: 1
+PLUMED: Cache line size: 512
+PLUMED: Number of atoms: 648
+PLUMED: GROMACS-like replica exchange is on
+PLUMED: File suffix: .1
+PLUMED: FILE: plumed.dat
+PLUMED: Action DISTANCE
+PLUMED:   with label d
+PLUMED:   between atoms 1 13
+PLUMED:   using periodic boundary conditions
+PLUMED: Action DISTANCE
+PLUMED:   with label d2
+PLUMED:   between atoms 1 25
+PLUMED:   using periodic boundary conditions
+PLUMED: Action RESTRAINT
+PLUMED:   with label r
+PLUMED:   with arguments d
+PLUMED:   added component to this action:  r.bias 
+PLUMED:   at 0.300000
+PLUMED:   with harmonic force constant 2000.000000
+PLUMED:   and linear force constant 0.000000
+PLUMED:   added component to this action:  r.force2 
+PLUMED: Action METAD
+PLUMED:   with label m
+PLUMED:   with arguments d2
+PLUMED:   added component to this action:  m.bias 
+PLUMED:   Gaussian width  0.020000  Gaussian height 0.500000
+PLUMED:   Gaussian deposition pace 25
+PLUMED:   Gaussian file HILLS
+PLUMED:   Well-Tempered Bias Factor 5.000000
+PLUMED:   Hills relaxation time (tau) 0.000991
+PLUMED:   KbT 2.477710
+PLUMED:   added component to this action:  m.work 
+PLUMED:   Bibliography [3][4]
+PLUMED: Action PRINT
+PLUMED:   with label @4
+PLUMED:   with stride 1
+PLUMED:   with arguments d d2 r.bias m.bias
+PLUMED:   on file COLVAR
+PLUMED:   with format  %20.14f
+PLUMED: END FILE: plumed.dat
+PLUMED: Timestep: 0.000002
+PLUMED: KbT has not been set by the MD engine
+PLUMED: It should be set by hand where needed
+PLUMED: Relevant bibliography:
+PLUMED:   [1] The PLUMED consortium, Nat. Methods 16, 670 (2019)
+PLUMED:   [2] Tribello, Bonomi, Branduardi, Camilloni, and Bussi, Comput. Phys. Commun. 185, 604 (2014)
+PLUMED:   [3] Laio and Parrinello, PNAS 99, 12562 (2002)
+PLUMED:   [4] Barducci, Bussi, and Parrinello, Phys. Rev. Lett. 100, 020603 (2008)
+PLUMED: Please read and cite where appropriate!
+PLUMED: Finished setup
+PLUMED:                                               Cycles        Total      Average      Minimum      Maximum
+PLUMED:                                                    1     3.304197     3.304197     3.304197     3.304197
+PLUMED: 1 Prepare dependencies                          5263     0.002534     0.000000     0.000000     0.000010
+PLUMED: 2 Sharing data                                  5063     0.018280     0.000004     0.000001     0.000631
+PLUMED: 3 Waiting for data                              5163     0.001006     0.000000     0.000000     0.000006
+PLUMED: 4 Calculating (forward loop)                    5163     0.072275     0.000014     0.000010     0.000102
+PLUMED: 5 Applying (backward loop)                      5063     0.011440     0.000002     0.000002     0.000027
+PLUMED: 6 Update                                        5001     0.070117     0.000014     0.000010     0.000958

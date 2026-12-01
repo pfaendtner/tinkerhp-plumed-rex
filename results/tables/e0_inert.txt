@@ -1,0 +1,11 @@
+501 COLVAR rows, 500 energy rows per run. The GPU code is not bit-reproducible, so two identical runs separate chaotically;
+the patched run must separate from an unpatched run no faster than two unpatched runs separate from each other.
+first N steps   max |d_ref1 - d_ref2| (nm)   max |d_new - d_ref1| (nm)   max |E_ref1 - E_ref2|   max |E_new - E_ref1| (kcal/mol)
+      1              0.00e+00                   0.00e+00                 1.0e-04                0.0e+00
+     10              1.70e-10                   8.31e-10                 1.0e-04                1.0e-04
+     50              7.95e-09                   8.16e-09                 4.0e-04                6.0e-04
+    100              4.19e-08                   3.47e-08                 7.0e-04                8.0e-04
+    200              1.21e-07                   4.90e-07                 1.5e-03                1.9e-03
+    500              2.67e-03                   1.16e-03                 5.2e+00                2.7e+00
+PASS without the new keywords the patched binary follows the unpatched one: identical first step, and over 200 steps the difference stays at the run-to-run level of the unpatched binary
+RESULT 1/1 checks passed

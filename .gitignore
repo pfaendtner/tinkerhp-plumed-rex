@@ -1,0 +1,6 @@
+__pycache__/
+.pytest_cache/
+.DS_Store
+*.mod
+*.o
+tests/unit/test_rex_core

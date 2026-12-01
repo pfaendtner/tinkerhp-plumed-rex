@@ -1,0 +1,9 @@
+ctl      20000 steps, accepted swaps    0: drift of Q   -0.0419 kcal/mol/ps, scatter of 0.2 ps block means about the line 0.382 kcal/mol (without the swap terms 0.382); swap terms span 0.0 kcal/mol
+rex      20000 steps, accepted swaps 1611: drift of Q   -0.0654 kcal/mol/ps, scatter of 0.2 ps block means about the line 0.441 kcal/mol (without the swap terms 3.514); swap terms span 18.9 kcal/mol
+fault1   20000 steps, accepted swaps 1683: drift of Q   -0.0429 kcal/mol/ps, scatter of 0.2 ps block means about the line 0.382 kcal/mol (without the swap terms 3.349); swap terms span 21.7 kcal/mol
+fault2    1719 steps (STOPPED EARLY), accepted swaps  138: drift of Q +3407.2981 kcal/mol/ps, scatter of 0.2 ps block means about the line 78.879 kcal/mol (without the swap terms 79.107); swap terms span 7.9 kcal/mol
+PASS 1 energy conservation with exchange is at the no-exchange level: drift -0.0654 (exchange, 1611 accepted swaps) vs -0.0419 (none) kcal/mol/ps; scatter 0.441 vs 0.382 kcal/mol; total kinetic energy of the 8 replicas 4605 kcal/mol
+PASS 1b the test is sensitive: the logged swap terms are needed to close the balance: scatter 3.514 kcal/mol without them, 0.441 with them (no-exchange run: 0.382)
+PASS 2 negative control: stale neighbour lists are detected: run stopped at step 1719; drift +3407.298 kcal/mol/ps, scatter 78.879 (correct exchange: -0.0654, 0.441)
+INFO negative control fault1 (stale bias force for half a step): drift -0.0429 kcal/mol/ps, scatter 0.382; this fault is what the force check (stage e2) tests
+RESULT 3/3 checks passed

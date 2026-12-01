@@ -1,0 +1,50 @@
+PLUMED: PLUMED is starting
+PLUMED: Version: 2.7.0-dev (git: Unknown) compiled on Nov 20 2026 at 22:06:17
+PLUMED: Please cite these papers when using PLUMED [1][2]
+PLUMED: For further information see the PLUMED web page at http://www.plumed.org
+PLUMED: Root: /gpfs_common/share03/pfaendtnergroup/<user>/agents/polarization_model_comparison/c1_amoeba/src/tinker-hp/v1.3/GPU/plumed2/plumed/Portland/lib/plumed
+PLUMED: For installed feature, see /gpfs_common/share03/pfaendtnergroup/<user>/agents/polarization_model_comparison/c1_amoeba/src/tinker-hp/v1.3/GPU/plumed2/plumed/Portland/lib/plumed/src/config/config.txt
+PLUMED: Molecular dynamics engine: TinkerHPsetMDEngine
+PLUMED: Precision of reals: 8
+PLUMED: Running over 1 node
+PLUMED: Number of threads: 1
+PLUMED: Cache line size: 512
+PLUMED: Number of atoms: 648
+PLUMED: GROMACS-like replica exchange is on
+PLUMED: File suffix: .4
+PLUMED: FILE: plumed.dat
+PLUMED: Action DISTANCE
+PLUMED:   with label d
+PLUMED:   between atoms 1 13
+PLUMED:   using periodic boundary conditions
+PLUMED: Action RESTRAINT
+PLUMED:   with label r
+PLUMED:   with arguments d
+PLUMED:   added component to this action:  r.bias 
+PLUMED:   at 0.420000
+PLUMED:   with harmonic force constant 2000.000000
+PLUMED:   and linear force constant 0.000000
+PLUMED:   added component to this action:  r.force2 
+PLUMED: Action PRINT
+PLUMED:   with label @2
+PLUMED:   with stride 1
+PLUMED:   with arguments d r.bias
+PLUMED:   on file COLVAR
+PLUMED:   with format  %20.14f
+PLUMED: END FILE: plumed.dat
+PLUMED: Timestep: 0.000002
+PLUMED: KbT has not been set by the MD engine
+PLUMED: It should be set by hand where needed
+PLUMED: Relevant bibliography:
+PLUMED:   [1] The PLUMED consortium, Nat. Methods 16, 670 (2019)
+PLUMED:   [2] Tribello, Bonomi, Branduardi, Camilloni, and Bussi, Comput. Phys. Commun. 185, 604 (2014)
+PLUMED: Please read and cite where appropriate!
+PLUMED: Finished setup
+PLUMED:                                               Cycles        Total      Average      Minimum      Maximum
+PLUMED:                                                    1    14.297041    14.297041    14.297041    14.297041
+PLUMED: 1 Prepare dependencies                         10448     0.003115     0.000000     0.000000     0.000012
+PLUMED: 2 Sharing data                                 10048     0.033969     0.000003     0.000001     0.000285
+PLUMED: 3 Waiting for data                             10248     0.001817     0.000000     0.000000     0.000007
+PLUMED: 4 Calculating (forward loop)                   10248     0.027977     0.000003     0.000001     0.000015
+PLUMED: 5 Applying (backward loop)                     10048     0.020212     0.000002     0.000002     0.000013
+PLUMED: 6 Update                                       10001     0.034597     0.000003     0.000002     0.000646

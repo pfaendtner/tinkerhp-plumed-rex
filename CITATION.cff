@@ -1,0 +1,9 @@
+cff-version: 1.2.0
+message: "If you use this patch, please cite this repository together with Tinker-HP and PLUMED (see README.md)."
+title: "tinkerhp-plumed-rex: Hamiltonian replica exchange for Tinker-HP through PLUMED"
+type: software
+authors:
+  - family-names: Pfaendtner
+    given-names: Jim
+version: 0.1.0
+date-released: 2026-12-01
