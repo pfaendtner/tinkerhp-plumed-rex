@@ -1,0 +1,89 @@
+diff --git a/v1.3/GPU/source/MOD_plumed.f90 b/v1.3/GPU/source/MOD_plumed.f90
+index 3bac120..b314c17 100644
+--- a/v1.3/GPU/source/MOD_plumed.f90
++++ b/v1.3/GPU/source/MOD_plumed.f90
+@@ -10,6 +10,9 @@ module plumed
+    implicit none
+    integer  :: ncount = 0
+    logical:: lplumed=.false.
++!     pl_wrapmol  wrap molecules into the box while PLUMED is active
++!                 (keyword PLUMED-WRAPMOL)
++   logical:: pl_wrapmol=.false.
+    real(r_p) energyUnits
+    real(r_p) lengthUnits
+    real(r_p) timeUnits
+diff --git a/v1.3/GPU/source/bounds.f90 b/v1.3/GPU/source/bounds.f90
+index 09f50dc..e7ecfee 100644
+--- a/v1.3/GPU/source/bounds.f90
++++ b/v1.3/GPU/source/bounds.f90
+@@ -262,7 +262,7 @@ subroutine bounds
+    use bounds_inl
+    use boxes ,box34_p=>box34
+    use colvars     ,only: use_colvars,ncvatomsmol,cvatomsmol
+-   use plumed      ,only: lplumed
++   use plumed      ,only: lplumed,pl_wrapmol
+    use parallel    ,only: gather_positions
+    use molcul
+    implicit none
+@@ -312,6 +312,24 @@ subroutine bounds
+          call boundslist(nlist,list)
+       end do
+ 
++   else if (lplumed.and.pl_wrapmol) then
++!
++!      keyword PLUMED-WRAPMOL: wrap molecule by molecule, as
++!      without PLUMED (every PLUMED variable must then use periodic
++!      boundary conditions). Without it nothing is wrapped while PLUMED
++!      is active, and the neighbour-list cells, which take one periodic
++!      image only, fail once an atom is more than one box length outside
++!      the box.
++!
++      do i = 1, nmol
++         nlist = 0
++         do j = imol(1,i), imol(2,i)
++            nlist = nlist + 1
++            list(nlist) = kmol(j)
++         end do
++         call boundslist(nlist,list)
++      end do
++
+    else if (lplumed) then
+ !
+ !      with PLUMED we don't know which atoms are in the cv so we wrap
+diff --git a/v1.3/GPU/source/plumed.f90 b/v1.3/GPU/source/plumed.f90
+index 95a4a27..0df7f67 100644
+--- a/v1.3/GPU/source/plumed.f90
++++ b/v1.3/GPU/source/plumed.f90
+@@ -21,6 +21,7 @@ submodule(plumed) PlumedImp
+    use tinheader,only:ti_p,re_p
+    use timestat
+    use inform
++   use keys     ,only: nkey,keyline
+    use domdec
+    use parallel, only: get_domain_comm, get_root_comm
+    use replicas
+@@ -33,10 +34,23 @@ contains
+       implicit none
+       real(r_p),intent(in):: dt
+ #ifdef PLUMED
+-      integer i
++      integer i,inext
++      character*20  keyword
++      character*240 record
+       ! Initiate plumed
+       if (deb_Path) write(*,*) "plumed_init"
+ 
++      ! keyword PLUMED-WRAPMOL (see subroutine bounds)
++      pl_wrapmol = .false.
++      do i = 1, nkey
++         inext  = 1
++         record = keyline(i)
++         call gettext (record,keyword,inext)
++         call upcase (keyword)
++         if (keyword(1:15) .eq. 'PLUMED-WRAPMOL ')&
++            &pl_wrapmol = .true.
++      end do
++
+       ! Allocate memory
+       call prmem_requestm(pl_force,3,n)
+       call prmem_requestm(pl_pos,3,n)
