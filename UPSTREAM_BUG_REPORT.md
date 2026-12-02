@@ -1,7 +1,8 @@
-# DRAFT — not filed. For review by J. Pfaendtner before anything is sent.
+# Upstream report (filed 2026-12-02)
 
-Intended place: an issue at <https://github.com/TinkerTools/tinker-hp/issues>, under J. Pfaendtner's name.
-The repository linked below is public.
+Filed by J. Pfaendtner as issue <https://github.com/TinkerTools/tinker-hp/issues/35>; the wrapping fix alone
+(keyword `PLUMED-WRAPMOL`, three files) is proposed in <https://github.com/TinkerTools/tinker-hp/pull/36>.
+The text below is the report as filed (without one sentence on internal review).
 
 ---
 
@@ -100,4 +101,4 @@ tests; we would be glad to contribute it if it is of interest.
 The problem was identified with the help of an AI coding agent (Anthropic's Claude Fable 5.2) while we were building
 automated simulation workflows and debugging them with agentic AI: the agent's own replica-exchange tests failed, the
 no-exchange control and the unmodified binary failed in the same way, and the static test above isolated the cause.
-All results were reviewed by J. Pfaendtner; the full record is in the repository (`PROGRESS.md`, `PROVENANCE.md`).
+The full record is in the repository (`PROGRESS.md`, `PROVENANCE.md`).

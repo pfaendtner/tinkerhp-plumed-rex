@@ -19,7 +19,7 @@ give wrong forces once a molecule has drifted more than about one box length out
 | [PROVENANCE.md](PROVENANCE.md) | Upstream commit and file hashes, toolchain, job numbers, script → data → number tables, authorship |
 | [PROGRESS.md](PROGRESS.md) | Chronological development log, including dead ends |
 | [RESOURCES.md](RESOURCES.md) | Compute and AI-agent cost |
-| [UPSTREAM_BUG_REPORT_DRAFT.md](UPSTREAM_BUG_REPORT_DRAFT.md) | Draft report of the wrapping problem for the Tinker-HP developers (not filed) |
+| [UPSTREAM_BUG_REPORT.md](UPSTREAM_BUG_REPORT.md) | Report of the wrapping problem as filed upstream (TinkerTools/tinker-hp issue 35, fix proposed in pull request 36) |
 
 ## What this repository contains, and what it does not
 
